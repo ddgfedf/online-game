@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Силамен Онлайн</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none}
+body{overflow:hidden;background:#000;font-family:Arial;color:#fff}
+#cv{position:fixed;top:0;left:0;width:100vw;height:100vh}
+#menu{position:fixed;inset:0;background:linear-gradient(135deg,#0a0a2e,#2a1a5e);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100}
+#menu.hidden{display:none}
+#title{font-size:36px;font-weight:bold;color:#0bf;text-shadow:0 0 20px #0bf;margin-bottom:30px;text-align:center}
+#subtitle{font-size:16px;color:#aaa;margin-bottom:30px}
+.mbtn{background:linear-gradient(90deg,#06f,#0bf);color:#fff;border:none;padding:15px 40px;font-size:18px;font-weight:bold;border-radius:25px;margin:8px;cursor:pointer;min-width:260px}
+.mbtn:active{transform:scale(0.95)}
+.mbtn.sec{background:linear-gradient(90deg,#f60,#f90)}
+#roomScreen,#charScreen{position:fixed;inset:0;background:rgba(0,0,0,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:101}
+#roomScreen.on,#charScreen.on{display:flex}
+#codeDisplay{font-size:48px;color:#0f0;font-weight:bold;margin:20px;letter-spacing:5px;background:#000;padding:15px 30px;border-radius:10px;border:2px solid #0f0}
+#codeInput{font-size:24px;padding:10px 20px;border-radius:10px;border:2px solid #0bf;background:#000;color:#fff;text-align:center;width:200px;letter-spacing:3px;text-transform:uppercase}
+#status{margin:15px;color:#0bf;font-size:14px;min-height:20px}
+.chars{display:flex;gap:15px;flex-wrap:wrap;justify-content:center;margin:20px}
+.char{width:100px;height:140px;border:3px solid #555;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#222}
+.char.sel{border-color:#0bf;box-shadow:0 0 20px #0bf}
+.charColor{width:60px;height:60px;border-radius:50%;margin-bottom:10px}
+.charName{font-size:12px;font-weight:bold}
+#hud{position:fixed;top:5px;left:5px;color:#fff;font-size:13px;z-index:10;text-shadow:1px 1px 2px #000;background:rgba(0,0,0,0.6);padding:5px 8px;border-radius:5px;display:none}
+#hud.on{display:block}
+#players{position:fixed;top:5px;right:5px;color:#fff;font-size:12px;z-index:10;background:rgba(0,0,0,0.6);padding:5px;border-radius:5px;display:none;max-width:40%}
+#players.on{display:block}
+#chat{position:fixed;bottom:100px;left:10px;width:250px;z-index:10;display:none}
+#chat.on{display:block}
+.chatMsg{background:rgba(0,0,0,0.7);color:#fff;padding:4px 8px;border-radius:8px;margin:2px 0;font-size:12px}
+#joy{position:fixed;bottom:20px;left:20px;width:100px;height:100px;background:rgba(255,255,255,0.2);border:2px solid #fff;border-radius:50%;z-index:10;display:none}
+#joy.on{display:block}
+#stk{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px;background:rgba(0,200,255,0.6);border-radius:50%}
+.b{position:fixed;width:60px;height:60px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:20px;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(0,0,0,0.5)}
+.b.on{display:flex}
+#hit{bottom:30px;right:20px;background:rgba(255,0,0,0.5)}
+#fly{bottom:100px;right:20px;background:rgba(0,150,255,0.5)}
+#msg{position:fixed;top:25%;left:50%;transform:translateX(-50%);color:#ff0;font-size:18px;font-weight:bold;text-shadow:2px 2px 4px #000;z-index:20;text-align:center;opacity:0;transition:opacity 0.5s;width:90%;pointer-events:none}
+#leaveBtn{position:fixed;top:5px;left:50%;transform:translateX(-50%);background:#f00;color:#fff;border:none;padding:5px 15px;border-radius:10px;z-index:11;display:none;font-size:12px}
+#leaveBtn.on{display:block}
+</style>
+</head>
+<body>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="menu">
+  <div id="title">🦸 СИЛАМЕН ОНЛАЙН 🦸</div>
+  <div id="subtitle">3D Мультиплеер с друзьями</div>
+  <button class="mbtn" id="btnCreate">🏠 Создать комнату</button>
+  <button class="mbtn sec" id="btnJoin">🔑 Войти по коду</button>
+</div>
+
+<!-- СОЗДАНИЕ КОМНАТЫ -->
+<div id="roomScreen">
+  <div id="title" style="font-size:24px">КОД КОМНАТЫ</div>
+  <div id="subtitle">Отправь этот код другу:</div>
+  <div id="codeDisplay">...</div>
+  <div id="status">Ожидание игрока...</div>
+  <button class="mbtn" id="btnCancel1">❌ Отмена</button>
+</div>
+
+<!-- ВХОД В КОМНАТУ -->
+<div id="roomScreen" id="joinScreen" style="display:none">
+</div>
+<div id="joinScreen" style="position:fixed;inset:0;background:rgba(0,0,0,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:101">
+  <div id="title" style="font-size:24px">ВХОД В КОМНАТУ</div>
+  <div id="subtitle">Введи код от друга:</div>
+  <input id="codeInput" maxlength="6" placeholder="ABC123">
+  <div id="statusJoin" style="margin:15px;color:#0bf;font-size:14px;min-height:20px"></div>
+  <button class="mbtn" id="btnConnect">🔗 Подключиться</button>
+  <button class="mbtn sec" id="btnCancel2">❌ Отмена</button>
+</div>
+
+<!-- ВЫБОР ПЕРСОНАЖА -->
+<div id="charScreen">
+  <div id="title" style="font-size:24px">ВЫБЕРИ ГЕРОЯ</div>
+  <div class="chars">
+    <div class="char" data-char="silamen"><div class="charColor" style="background:#0000CC"></div><div class="charName">Силамен</div></div>
+    <div class="char" data-char="megaman"><div class="charColor" style="background:#CC0000"></div><div class="charName">Мегамен</div></div>
+    <div class="char" data-char="silamenka"><div class="charColor" style="background:#FF69B4"></div><div class="charName">Силаменка</div></div>
+    <div class="char" data-char="kosmomen"><div class="charColor" style="background:#9900FF"></div><div class="charName">Космомен</div></div>
+  </div>
+  <button class="mbtn" id="btnStart" style="display:none">▶ ИГРАТЬ</button>
+</div>
+
+<!-- ИГРА -->
+<div id="hud">👤 <span id="myName">Игрок</span></div>
+<div id="players">👥 Игроки: <span id="playerCount">1</span></div>
+<button id="leaveBtn">🚪 Выйти</button>
+<div id="msg"></div>
+<div id="chat"></div>
+<div id="joy"><div id="stk"></div></div>
+<div id="hit" class="b">👊</div>
+<div id="fly" class="b">✈️</div>
+<canvas id="cv"></canvas>
+
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if(typeof THREE==='undefined'||typeof Peer==='undefined'){alert('Нужен интернет!');throw 0;}
+
+// ===== ПЕРЕМЕННЫЕ =====
+var peer=null,conn=null,isHost=false,myId='',myChar='silamen',myName='';
+var players={},myPlayer=null;
+var flying=false,yaw=0,pitch=0.3;
+var J={x:0,y:0,id:null};
+
+var charColors={silamen:'#0000CC',megaman:'#CC0000',silamenka:'#FF69B4',kosmomen:'#9900FF'};
+var charLetters={silamen:'C',megaman:'M',silamenka:'S',kosmomen:'K'};
+
+// ===== МЕНЮ =====
+document.getElementById('btnCreate').onclick=function(){
+ isHost=true;
+ document.getElementById('menu').classList.add('hidden');
+ document.getElementById('roomScreen').style.display='flex';
+ createRoom();
+};
+document.getElementById('btnJoin').onclick=function(){
+ isHost=false;
+ document.getElementById('menu').classList.add('hidden');
+ document.getElementById('joinScreen').style.display='flex';
+};
+document.getElementById('btnCancel1').onclick=function(){location.reload();};
+document.getElementById('btnCancel2').onclick=function(){location.reload();};
+
+document.getElementById('btnConnect').onclick=function(){
+ var code=document.getElementById('codeInput').value.toUpperCase().trim();
+ if(code.length<4){document.getElementById('statusJoin').textContent='❌ Код слишком короткий!';return;}
+ document.getElementById('statusJoin').textContent='🔗 Подключение...';
+ joinRoom(code);
+};
+
+// Выбор персонажа
+var selectedChar=null;
+document.querySelectorAll('.char').forEach(function(el){
+ el.onclick=function(){
+  document.querySelectorAll('.char').forEach(function(c){c.classList.remove('sel');});
+  el.classList.add('sel');
+  selectedChar=el.dataset.char;
+  document.getElementById('btnStart').style.display='block';
+ };
+});
+document.getElementById('btnStart').onclick=function(){
+ if(!selectedChar)return;
+ myChar=selectedChar;
+ myName=myChar.charAt(0).toUpperCase()+myChar.slice(1);
+ startGame();
+};
+
+document.getElementById('leaveBtn').onclick=function(){
+ if(conn)conn.close();
+ if(peer)peer.destroy();
+ location.reload();
+};
+
+// ===== СЕТЬ =====
+function generateCode(){
+ var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ var code='';
+ for(var i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+ return code;
+}
+
+function createRoom(){
+ var code=generateCode();
+ var peerId='silamen-'+code;
+ peer=new Peer(peerId);
+ 
+ peer.on('open',function(id){
+  myId=id;
+  document.getElementById('codeDisplay').textContent=code;
+  document.getElementById('status').textContent='⏳ Ждём второго игрока...';
+ });
+ 
+ peer.on('connection',function(c){
+  conn=c;
+  setupConnection();
+  document.getElementById('status').textContent='✅ Игрок подключился!';
+  setTimeout(function(){
+   document.getElementById('roomScreen').style.display='none';
+   document.getElementById('charScreen').classList.add('on');
+  },1000);
+ });
+ 
+ peer.on('error',function(err){
+  document.getElementById('status').textContent='❌ Ошибка: '+err;
+ });
+}
+
+function joinRoom(code){
+ var peerId='silamen-'+code;
+ peer=new Peer();
+ 
+ peer.on('open',function(){
+  conn=peer.connect(peerId,{reliable:true});
+  setupConnection();
+ });
+ 
+ conn.on('open',function(){
+  document.getElementById('statusJoin').textContent='✅ Подключено!';
+  setTimeout(function(){
+   document.getElementById('joinScreen').style.display='none';
+   document.getElementById('charScreen').classList.add('on');
+  },1000);
+ });
+ 
+ peer.on('error',function(err){
+  document.getElementById('statusJoin').textContent='❌ '+err;
+ });
+}
+
+function setupConnection(){
+ conn.on('data',function(data){
+  handleData(data);
+ });
+ conn.on('close',function(){
+  msg('❌ Игрок отключился');
+ });
+}
+
+function sendData(obj){
+ if(conn&&conn.open)conn.send(obj);
+}
+
+function handleData(data){
+ if(data.type==='player'){
+  // Обновить позицию другого игрока
+  if(!players[data.id]){
+   createOtherPlayer(data);
+  }else{
+   var p=players[data.id];
+   p.mesh.position.set(data.x,data.y,data.z);
+   p.mesh.rotation.y=data.yaw;
+   p.name=data.name;
+   p.char=data.char;
+  }
+ }else if(data.type==='chat'){
+  addChatMsg(data.name,data.text);
+ }else if(data.type==='hit'){
+  // Эффект удара
+  var eff=new THREE.Mesh(new THREE.SphereGeometry(2,8,8),new THREE.MeshBasicMaterial({color:0xffff00,transparent:true,opacity:0.7}));
+  eff.position.set(data.x,data.y+1,data.z);
+  sc.add(eff);
+  setTimeout(function(){sc.remove(eff);},200);
+ }
+}
+
+// ===== THREE.JS =====
+var cv=document.getElementById('cv');
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setSize(window.innerWidth,window.innerHeight);
+R.setClearColor(0x87CEEB);
+var sc=new THREE.Scene();
+var cam=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,500);
+sc.add(new THREE.AmbientLight(0xffffff,0.7));
+var sun=new THREE.DirectionalLight(0xffffff,0.8);
+sun.position.set(50,100,50);sc.add(sun);
+
+// Мир
+var ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshLambertMaterial({color:0x3a5f3a}));
+ground.rotation.x=-Math.PI/2;sc.add(ground);
+var rm=new THREE.MeshLambertMaterial({color:0x333333});
+for(var i=-3;i<=3;i++){
+ var a=new THREE.Mesh(new THREE.PlaneGeometry(400,8),rm);a.rotation.x=-Math.PI/2;a.position.set(0,0.01,i*40);sc.add(a);
+ var b=new THREE.Mesh(new THREE.PlaneGeometry(8,400),rm);b.rotation.x=-Math.PI/2;b.position.set(i*40,0.01,0);sc.add(b);
+}
+var buildings=[];
+function bld(x,z,w,h,d,c){
+ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
+ m.position.set(x,h/2,z);sc.add(m);
+ buildings.push({x:x,z:z,w:w,d:d,h:h});
+}
+var cols=[0x8B7355,0xA0A0A0,0x6B8E9B];
+for(var gx=-3;gx<=3;gx++)for(var gz=-3;gz<=3;gz++){
+ if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
+ bld(gx*40,gz*40,10+Math.random()*8,15+Math.random()*20,10+Math.random()*8,cols[Math.floor(Math.random()*3)]);
+}
+bld(50,50,18,20,18,0xFF6B6B);
+bld(-50,-50,20,14,20,0x90EE90);
+bld(-50,50,16,18,16,0x6B9BFF);
+
+// Текстура героя
+function heroTex(color,letter){
+ var c=document.createElement('canvas');c.width=200;c.height=400;
+ var x=c.getContext('2d');
+ x.fillStyle=color;x.fillRect(60,100,80,200);
+ x.beginPath();x.arc(100,60,40,0,Math.PI*2);x.fill();
+ x.fillStyle='#8B4513';x.beginPath();
+ x.moveTo(70,30);x.lineTo(80,10);x.lineTo(90,25);x.lineTo(100,5);
+ x.lineTo(110,25);x.lineTo(120,10);x.lineTo(130,30);x.closePath();x.fill();
+ x.fillStyle='#00BFFF';
+ x.beginPath();x.ellipse(85,60,12,8,0,0,Math.PI*2);x.fill();
+ x.beginPath();x.ellipse(115,60,12,8,0,0,Math.PI*2);x.fill();
+ x.font='bold 80px Arial';x.fillText(letter,70,220);
+ x.fillRect(20,120,40,100);x.fillRect(140,120,40,100);
+ x.fillRect(70,300,30,80);x.fillRect(100,300,30,80);
+ return new THREE.CanvasTexture(c);
+}
+
+function createPlayerMesh(char){
+ var tex=heroTex(charColors[char],charLetters[char]);
+ var m=new THREE.Mesh(new THREE.PlaneGeometry(2,4),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+ m.position.y=2;
+ return m;
+}
+
+function createOtherPlayer(data){
+ var mesh=createPlayerMesh(data.char);
+ mesh.position.set(data.x,data.y,data.z);
+ mesh.rotation.y=data.yaw;
+ sc.add(mesh);
+ 
+ // Имя над головой
+ var nameDiv=document.createElement('div');
+ nameDiv.style.cssText='position:fixed;color:#fff;font-size:12px;font-weight:bold;text-shadow:1px 1px 2px #000;pointer-events:none;z-index:5';
+ nameDiv.textContent=data.name;
+ document.body.appendChild(nameDiv);
+ 
+ players[data.id]={mesh:mesh,name:data.name,char:data.char,nameDiv:nameDiv};
+ updatePlayerCount();
+}
+
+function updatePlayerCount(){
+ document.getElementById('playerCount').textContent=Object.keys(players).length+1;
+}
+
+// ===== СТАРТ ИГРЫ =====
+function startGame(){
+ document.getElementById('charScreen').classList.remove('on');
+ document.getElementById('hud').classList.add('on');
+ document.getElementById('players').classList.add('on');
+ document.getElementById('chat').classList.add('on');
+ document.getElementById('joy').classList.add('on');
+ document.getElementById('hit').classList.add('on');
+ document.getElementById('fly').classList.add('on');
+ document.getElementById('leaveBtn').classList.add('on');
+ document.getElementById('myName').textContent=myName+' ('+myChar+')';
+ 
+ myPlayer={
+  id:isHost?'host':'guest',
+  name:myName,
+  char:myChar,
+  mesh:createPlayerMesh(myChar),
+  x:0,y:2,z:0,yaw:0
+ };
+ myPlayer.mesh.position.set(0,2,0);
+ sc.add(myPlayer.mesh);
+ 
+ msg('🎮 Игра началась! Ты: '+myName);
+ addChatMsg('Система','Добро пожаловать!');
+}
+
+// ===== УПРАВЛЕНИЕ =====
+var joy=document.getElementById('joy'),stk=document.getElementById('stk');
+joy.addEventListener('touchstart',function(e){e.preventDefault();var t=e.changedTouches[0];J.id=t.identifier;setJoy(t);});
+joy.addEventListener('touchmove',function(e){e.preventDefault();for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===J.id)setJoy(e.changedTouches[i]);});
+joy.addEventListener('touchend',function(e){for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===J.id){J.id=null;J.x=0;J.y=0;stk.style.transform='translate(0,0)';}});
+function setJoy(t){
+ var r=joy.getBoundingClientRect();
+ var cx=r.left+r.width/2,cy=r.top+r.height/2;
+ var dx=t.clientX-cx,dy=t.clientY-cy,mx=r.width/2-20;
+ var d=Math.sqrt(dx*dx+dy*dy);
+ if(d>mx){dx=dx/d*mx;dy=dy/d*mx;}
+ stk.style.transform='translate('+dx+'px,'+dy+'px)';
+ J.x=dx/mx;J.y=dy/mx;
+}
+var CT={id:null,lx:0,ly:0};
+cv.addEventListener('touchstart',function(e){for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];if(t.clientX>window.innerWidth/2&&CT.id===null){CT.id=t.identifier;CT.lx=t.clientX;CT.ly=t.clientY;}}});
+cv.addEventListener('touchmove',function(e){e.preventDefault();for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];if(t.identifier===CT.id){yaw-=(t.clientX-CT.lx)*0.01;pitch=Math.max(-0.3,Math.min(1.2,pitch+(t.clientY-CT.ly)*0.01));CT.lx=t.clientX;CT.ly=t.clientY;}}});
+cv.addEventListener('touchend',function(e){for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===CT.id)CT.id=null;});
+
+document.getElementById('hit').addEventListener('touchstart',function(e){
+ e.preventDefault();
+ // Эффект удара
+ var eff=new THREE.Mesh(new THREE.SphereGeometry(2,8,8),new THREE.MeshBasicMaterial({color:0xffff00,transparent:true,opacity:0.7}));
+ eff.position.copy(myPlayer.mesh.position);eff.position.y+=1;sc.add(eff);
+ setTimeout(function(){sc.remove(eff);},200);
+ // Отправить другим
+ sendData({type:'hit',x:myPlayer.x,y:myPlayer.y,z:myPlayer.z});
+ msg('👊 Удар!');
+});
+document.getElementById('fly').addEventListener('touchstart',function(e){
+ e.preventDefault();flying=!flying;msg(flying?'✈️ Полёт!':'🚶 Ходьба');
+});
+
+// ===== ЧАТ =====
+function addChatMsg(name,text){
+ var chat=document.getElementById('chat');
+ var div=document.createElement('div');
+ div.className='chatMsg';
+ div.innerHTML='<b>'+name+':</b> '+text;
+ chat.appendChild(div);
+ setTimeout(function(){if(div.parentNode)div.remove();},5000);
+ while(chat.children.length>4)chat.removeChild(chat.firstChild);
+}
+
+function msg(t){
+ var e=document.getElementById('msg');
+ e.textContent=t;e.style.opacity='1';
+ if(window._mt)clearTimeout(window._mt);
+ window._mt=setTimeout(function(){e.style.opacity='0';},2000);
+}
+
+// ===== ИГРОВОЙ ЦИКЛ =====
+var clock=new THREE.Clock();
+var sendTimer=0;
+function animate(){
+ requestAnimationFrame(animate);
+ var dt=Math.min(clock.getDelta(),0.1);
+ 
+ if(!myPlayer){R.render(sc,cam);return;}
+ 
+ var spd=flying?20:8;
+ var fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ var rgt=new THREE.Vector3(fwd.z,0,-fwd.x);
+ var mv=new THREE.Vector3().addScaledVector(rgt,J.x).addScaledVector(fwd,-J.y);
+ 
+ if(mv.length()>0){
+  mv.normalize();
+  if(flying){
+   myPlayer.x+=mv.x*spd*dt;myPlayer.z+=mv.z*spd*dt;
+   if(J.y<-0.3)myPlayer.y+=spd*dt;
+   if(J.y>0.3)myPlayer.y-=spd*dt;
+  }else{
+   myPlayer.x+=mv.x*spd*dt;myPlayer.z+=mv.z*spd*dt;
+  }
+ }
+ if(!flying){if(myPlayer.y>2){myPlayer.y-=20*dt;if(myPlayer.y<2)myPlayer.y=2;}}
+ if(myPlayer.y>80)myPlayer.y=80;
+ myPlayer.yaw=yaw;
+ 
+ // Коллизии
+ for(var i=0;i<buildings.length;i++){
+  var b=buildings[i];
+  var dx=Math.max(Math.abs(myPlayer.x-b.x)-b.w/2,0);
+  var dz=Math.max(Math.abs(myPlayer.z-b.z)-b.d/2,0);
+  if(dx*dx+dz*dz<1&&myPlayer.y<b.h){
+   var ang=Math.atan2(myPlayer.z-b.z,myPlayer.x-b.x);
+   myPlayer.x=b.x+Math.cos(ang)*(Math.max(b.w,b.d)/2+1);
+   myPlayer.z=b.z+Math.sin(ang)*(Math.max(b.w,b.d)/2+1);
+  }
+ }
+ 
+ myPlayer.mesh.position.set(myPlayer.x,myPlayer.y,myPlayer.z);
+ myPlayer.mesh.rotation.y=yaw;
+ 
+ // Камера
+ var co=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*8,Math.sin(pitch)*8+2,Math.cos(yaw)*Math.cos(pitch)*8);
+ cam.position.set(myPlayer.x+co.x,myPlayer.y+co.y,myPlayer.z+co.z);
+ cam.lookAt(myPlayer.x,myPlayer.y+2,myPlayer.z);
+ 
+ // Отправка позиции (10 раз в секунду)
+ sendTimer+=dt;
+ if(sendTimer>0.1){
+  sendTimer=0;
+  sendData({
+   type:'player',
+   id:myPlayer.id,
+   name:myPlayer.name,
+   char:myPlayer.char,
+   x:myPlayer.x,y:myPlayer.y,z:myPlayer.z,
+   yaw:yaw
+  });
+ }
+ 
+ // Обновление имён других игроков
+ for(var id in players){
+  var p=players[id];
+  var screenPos=p.mesh.position.clone();
+  screenPos.y+=5;
+  screenPos.project(cam);
+  var x=(screenPos.x*0.5+0.5)*window.innerWidth;
+  var y=(-screenPos.y*0.5+0.5)*window.innerHeight;
+  p.nameDiv.style.left=x+'px';
+  p.nameDiv.style.top=y+'px';
+  p.nameDiv.style.transform='translate(-50%,-100%)';
+ }
+ 
+ R.render(sc,cam);
+}
+animate();
+
+window.addEventListener('resize',function(){cam.aspect=window.innerWidth/window.innerHeight;cam.updateProjectionMatrix();R.setSize(window.innerWidth,window.innerHeight);});
+</script>
+</body>
+</html>
